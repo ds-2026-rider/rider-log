@@ -1,0 +1,1002 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>騎手登記系統</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f0f4f8;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .screen {
+    display: none;
+    width: 100%;
+    max-width: 480px;
+    min-height: 100vh;
+    flex-direction: column;
+    padding: 0 0 80px 0;
+  }
+  .screen.active { display: flex; }
+
+  /* Header */
+  .header {
+    background: #1a73e8;
+    color: #fff;
+    padding: 20px 20px 16px;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  .header h1 { font-size: 18px; font-weight: 700; }
+  .header .rider-name { font-size: 13px; opacity: 0.85; margin-top: 2px; }
+
+  /* Card */
+  .card {
+    background: #fff;
+    border-radius: 12px;
+    margin: 16px;
+    padding: 20px;
+    box-shadow: 0 1px 4px rgba(0,0,0,.08);
+  }
+  .card h2 { font-size: 16px; color: #222; margin-bottom: 16px; }
+  .card .subtitle { font-size: 13px; color: #666; margin-bottom: 20px; }
+
+  /* Input */
+  .form-group { margin-bottom: 16px; }
+  .form-group label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #444;
+    margin-bottom: 6px;
+  }
+  .form-group input[type=text],
+  .form-group input[type=number],
+  .form-group textarea {
+    width: 100%;
+    border: 1.5px solid #dde3ec;
+    border-radius: 8px;
+    padding: 11px 14px;
+    font-size: 16px;
+    color: #222;
+    outline: none;
+    transition: border-color .2s;
+    background: #fafbfc;
+    -webkit-appearance: none;
+  }
+  .form-group input:focus,
+  .form-group textarea:focus { border-color: #1a73e8; background: #fff; }
+  .form-group textarea { min-height: 80px; resize: vertical; }
+
+  .group-label {
+    font-size: 13px;
+    font-weight: 700;
+    color: #1a73e8;
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 2px solid #e8f0fe;
+  }
+  .indent { padding-left: 12px; border-left: 3px solid #e8f0fe; margin-bottom: 16px; }
+
+  /* Buttons */
+  .btn {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    border: none;
+    border-radius: 10px;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    text-align: center;
+    transition: opacity .15s, transform .1s;
+  }
+  .btn:active { opacity: .85; transform: scale(.98); }
+  .btn-primary { background: #1a73e8; color: #fff; }
+  .btn-secondary { background: #e8f0fe; color: #1a73e8; }
+  .btn-success { background: #188038; color: #fff; }
+  .btn-danger { background: #d93025; color: #fff; }
+  .btn-outline { background: #fff; color: #444; border: 1.5px solid #dde3ec; }
+
+  .btn + .btn { margin-top: 10px; }
+
+  /* Task buttons */
+  .task-btn {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: #fff;
+    border: 1.5px solid #dde3ec;
+    border-radius: 12px;
+    margin: 12px 16px;
+    padding: 18px 20px;
+    cursor: pointer;
+    transition: border-color .2s, box-shadow .2s;
+    box-shadow: 0 1px 3px rgba(0,0,0,.06);
+  }
+  .task-btn:active { box-shadow: 0 0 0 3px #c5d9f8; border-color: #1a73e8; }
+  .task-icon { font-size: 32px; }
+  .task-info h3 { font-size: 17px; font-weight: 700; color: #222; }
+  .task-info p { font-size: 13px; color: #888; margin-top: 2px; }
+
+  /* Route/store buttons */
+  .route-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 4px;
+  }
+  .route-btn {
+    padding: 14px 8px;
+    border: 1.5px solid #dde3ec;
+    border-radius: 10px;
+    background: #fff;
+    font-size: 15px;
+    font-weight: 700;
+    color: #444;
+    cursor: pointer;
+    text-align: center;
+    transition: all .15s;
+  }
+  .route-btn.active, .route-btn:active { background: #1a73e8; color: #fff; border-color: #1a73e8; }
+
+  .store-list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .store-btn {
+    padding: 13px 16px;
+    border: 1.5px solid #dde3ec;
+    border-radius: 10px;
+    background: #fff;
+    font-size: 15px;
+    color: #333;
+    cursor: pointer;
+    text-align: left;
+    transition: all .15s;
+  }
+  .store-btn:active, .store-btn.active { background: #e8f0fe; border-color: #1a73e8; color: #1a73e8; font-weight: 700; }
+
+  /* Summary */
+  .summary-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid #f0f4f8;
+    font-size: 15px;
+  }
+  .summary-row:last-child { border-bottom: none; }
+  .summary-row .label { color: #666; }
+  .summary-row .value { font-weight: 700; color: #222; }
+
+  /* Success screen */
+  .success-box {
+    text-align: center;
+    padding: 40px 20px;
+  }
+  .success-icon { font-size: 64px; margin-bottom: 20px; }
+  .success-box h2 { font-size: 20px; font-weight: 800; color: #188038; margin-bottom: 10px; }
+  .success-box p { font-size: 15px; color: #555; line-height: 1.6; }
+  .success-box .time-info { font-size: 13px; color: #888; margin-top: 16px; }
+
+  /* Delivery type buttons */
+  .delivery-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 4px;
+  }
+  .delivery-type-btn {
+    padding: 24px 10px;
+    border: 1.5px solid #dde3ec;
+    border-radius: 12px;
+    background: #fff;
+    font-size: 17px;
+    font-weight: 700;
+    color: #444;
+    cursor: pointer;
+    text-align: center;
+    transition: all .15s;
+  }
+  .delivery-type-btn .icon { font-size: 32px; display: block; margin-bottom: 8px; }
+  .delivery-type-btn:active { background: #e8f0fe; border-color: #1a73e8; color: #1a73e8; }
+
+  /* Back button */
+  .back-btn {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: none;
+    border: none;
+    color: #fff;
+    font-size: 14px;
+    cursor: pointer;
+    margin-bottom: 4px;
+    padding: 0;
+  }
+
+  /* Time badge */
+  .time-badge {
+    display: inline-block;
+    background: #e8f0fe;
+    color: #1a73e8;
+    font-size: 13px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 20px;
+    margin-bottom: 16px;
+  }
+
+  .divider { height: 1px; background: #f0f4f8; margin: 8px 0; }
+
+  .temp-reason-btn {
+    width: 100%;
+    padding: 14px 16px;
+    border: 1.5px solid #dde3ec;
+    border-radius: 10px;
+    background: #fff;
+    font-size: 15px;
+    color: #333;
+    cursor: pointer;
+    text-align: left;
+    transition: all .15s;
+    font-weight: 600;
+  }
+  .temp-reason-btn.active {
+    background: #e8f0fe;
+    border-color: #1a73e8;
+    color: #1a73e8;
+  }
+</style>
+</head>
+<body>
+
+<!-- ====== SCREEN 0: 輸入姓名 ====== -->
+<div class="screen active" id="s-name">
+  <div class="header">
+    <h1>🛵 騎手登記系統</h1>
+  </div>
+  <div class="card" style="margin-top:32px;">
+    <h2>歡迎，請先輸入你的姓名</h2>
+    <p class="subtitle" style="color:#d93025; font-weight:700;">請輸入完整姓名，以確認身分</p>
+    <div class="form-group">
+      <label>騎手姓名</label>
+      <input type="text" id="input-name" placeholder="請輸入姓名" autocomplete="off">
+    </div>
+    <button class="btn btn-primary" onclick="submitName()">進入系統</button>
+  </div>
+</div>
+
+<!-- ====== SCREEN 1: 選擇任務 ====== -->
+<div class="screen" id="s-task">
+  <div class="header">
+    <h1>選擇任務</h1>
+    <div class="rider-name" id="display-name"></div>
+  </div>
+
+  <div style="padding: 12px 0;">
+    <button class="task-btn" onclick="startCheckin()">
+      <span class="task-icon">🏪</span>
+      <div class="task-info">
+        <h3>到店報到</h3>
+        <p>抵達速配倉時使用</p>
+      </div>
+    </button>
+
+    <button class="task-btn" onclick="startDelivery()">
+      <span class="task-icon">📦</span>
+      <div class="task-info">
+        <h3>配達</h3>
+        <p>完成配送時使用</p>
+      </div>
+    </button>
+  </div>
+
+  <div style="padding: 0 16px 16px;">
+    <button class="btn" onclick="endSession()"
+      style="background:#fff3f2; color:#d93025; border:1.5px solid #f5c6c3; font-size:15px; font-weight:700;">
+      🔚 結束本趟次配送
+    </button>
+  </div>
+</div>
+
+<!-- ====== SCREEN 2: 到店報到表單 ====== -->
+<div class="screen" id="s-checkin-form">
+  <div class="header">
+    <button class="back-btn" onclick="goTo('s-task')">← 返回</button>
+    <h1>到店報到</h1>
+    <div class="rider-name" id="checkin-rider-name"></div>
+  </div>
+  <div class="card">
+    <div class="time-badge" id="checkin-arrive-time"></div>
+    <h2 style="color:#1a73e8;">請填入上一趟次狀態</h2>
+
+    <div class="form-group">
+      <label>配送異常包裹數量</label>
+      <input type="number" id="ci-abnormal" placeholder="0" min="0">
+    </div>
+    <div class="form-group">
+      <label>未配送完成數量</label>
+      <input type="number" id="ci-undelivered" placeholder="0" min="0">
+    </div>
+
+    <div class="divider"></div>
+    <div class="group-label" style="font-size:16px; color:#1a73e8;">本趟次取件數量</div>
+
+    <div class="indent">
+      <div class="group-label" style="font-size:12px; color:#555;">高時效包裹</div>
+      <div class="form-group">
+        <label>店配</label>
+        <input type="number" id="ci-urgent-store" placeholder="0" min="0">
+      </div>
+      <div class="form-group">
+        <label>宅配</label>
+        <input type="number" id="ci-urgent-home" placeholder="0" min="0">
+      </div>
+    </div>
+
+    <div class="indent">
+      <div class="group-label" style="font-size:12px; color:#555;">非高時效包裹</div>
+      <div class="form-group">
+        <label>數量</label>
+        <input type="number" id="ci-normal" placeholder="0" min="0">
+      </div>
+    </div>
+
+    <button class="btn btn-primary" onclick="submitCheckinForm()">確認</button>
+  </div>
+</div>
+
+<!-- ====== SCREEN 3: 確認數量 ====== -->
+<div class="screen" id="s-checkin-confirm">
+  <div class="header">
+    <h1>請確認數量</h1>
+    <div class="rider-name" id="confirm-rider-name"></div>
+  </div>
+  <div class="card">
+    <div id="confirm-summary"></div>
+    <button class="btn btn-outline" onclick="goTo('s-checkin-form')" style="margin-top:20px;">修改內容</button>
+    <button class="btn btn-success" onclick="confirmCheckin()" style="margin-top:10px;">確認正確，離店</button>
+  </div>
+</div>
+
+<!-- ====== SCREEN 4: 到店完成 ====== -->
+<div class="screen" id="s-checkin-done">
+  <div class="header">
+    <h1>登記完成</h1>
+  </div>
+  <div class="card">
+    <div class="success-box">
+      <div class="success-icon">✅</div>
+      <h2>系統已記錄</h2>
+      <p>配送途中請注意安全</p>
+      <div class="time-info" id="checkin-done-time"></div>
+    </div>
+    <button class="btn btn-primary" onclick="goTo('s-task')">返回主選單</button>
+  </div>
+</div>
+
+<!-- ====== SCREEN 5: 配達 - 選擇類型 ====== -->
+<div class="screen" id="s-delivery-type">
+  <div class="header">
+    <button class="back-btn" onclick="goTo('s-task')">← 返回</button>
+    <h1>配達</h1>
+    <div class="rider-name" id="delivery-rider-name"></div>
+  </div>
+  <div class="card">
+    <div class="time-badge" id="delivery-arrive-time"></div>
+    <h2>請選擇配達類型</h2>
+    <div class="delivery-grid">
+      <button class="delivery-type-btn" onclick="selectDeliveryType('home')">
+        <span class="icon">🏠</span>宅配
+      </button>
+      <button class="delivery-type-btn" onclick="selectDeliveryType('store')">
+        <span class="icon">🏪</span>店配
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ====== SCREEN 6: 宅配結果 ====== -->
+<div class="screen" id="s-home-result">
+  <div class="header">
+    <button class="back-btn" onclick="goTo('s-delivery-type')">← 返回</button>
+    <h1>宅配</h1>
+  </div>
+  <div class="card">
+    <h2>配達結果</h2>
+    <button class="btn btn-success" onclick="homeDeliveryResult('success')" style="margin-top:8px;">
+      ✅ 成功配達買家
+    </button>
+    <button class="btn btn-danger" onclick="homeDeliveryResult('fail')">
+      ⚠️ 配送異常
+    </button>
+  </div>
+</div>
+
+<!-- ====== SCREEN 7: 店配 - 選路線 ====== -->
+<div class="screen" id="s-store-route">
+  <div class="header">
+    <button class="back-btn" onclick="goTo('s-delivery-type')">← 返回</button>
+    <h1>店配 - 選擇路線</h1>
+  </div>
+  <div class="card">
+    <h2>請選擇路線</h2>
+    <div class="route-grid">
+      <button class="route-btn" id="route-btn-1" onclick="selectRoute(1)">路線一</button>
+      <button class="route-btn" id="route-btn-2" onclick="selectRoute(2)">路線二</button>
+      <button class="route-btn" id="route-btn-3" onclick="selectRoute(3)">路線三</button>
+    </div>
+    <div class="store-list" id="store-list"></div>
+  </div>
+</div>
+
+<!-- ====== SCREEN 7.5: 確認門市 ====== -->
+<div class="screen" id="s-store-confirm">
+  <div class="header">
+    <button class="back-btn" onclick="goTo('s-store-route')">← 返回</button>
+    <h1>確認門市</h1>
+  </div>
+  <div class="card" style="text-align:center; padding: 32px 20px;">
+    <div style="font-size:40px; margin-bottom:16px;">🏪</div>
+    <p style="font-size:14px; color:#888; margin-bottom:8px;">確認門市是否正確</p>
+    <h2 id="confirm-store-name" style="font-size:20px; color:#1a73e8; font-weight:800; margin-bottom:28px;"></h2>
+    <button class="btn btn-primary" onclick="confirmStore()">確認正確</button>
+    <button class="btn btn-outline" onclick="goTo('s-store-route')" style="margin-top:10px;">重選門市</button>
+  </div>
+</div>
+
+<!-- ====== SCREEN 8: 店配表單 ====== -->
+<div class="screen" id="s-store-form">
+  <div class="header">
+    <button class="back-btn" onclick="goTo('s-store-route')">← 返回</button>
+    <h1>店配登記</h1>
+    <div class="rider-name" id="store-form-store-name"></div>
+  </div>
+  <div class="card">
+    <h2>請填入配達資訊</h2>
+    <div class="form-group">
+      <label>配達包裹數</label>
+      <input type="number" id="sf-packages" placeholder="0" min="0">
+    </div>
+    <div class="form-group">
+      <label>上架商品數</label>
+      <input type="number" id="sf-shelved" placeholder="0" min="0">
+    </div>
+    <div class="form-group">
+      <label>暫存商品數</label>
+      <input type="number" id="sf-temp" placeholder="0" min="0" oninput="onTempChange()">
+    </div>
+
+    <!-- 暫存原因選項（暫存商品數 > 0 時顯示） -->
+    <div id="temp-reason-section" style="display:none; margin-bottom:16px;">
+      <div class="divider" style="margin-bottom:16px;"></div>
+      <label style="display:block; font-size:13px; font-weight:700; color:#d93025; margin-bottom:10px;">
+        ⚠️ 請選擇暫存原因
+      </label>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button type="button" class="temp-reason-btn" onclick="selectTempReason('staff')">👤 門市有人員</button>
+        <button type="button" class="temp-reason-btn" onclick="selectTempReason('damage')">📦 商品破損／不完整無法上架</button>
+        <button type="button" class="temp-reason-btn" onclick="selectTempReason('system')">⚙️ 系統異常</button>
+        <button type="button" class="temp-reason-btn" onclick="selectTempReason('other')">📝 其他</button>
+      </div>
+
+      <!-- 門市有人員：簽名板 -->
+      <div id="tr-staff" style="display:none; margin-top:14px;">
+        <label style="display:block; font-size:13px; font-weight:600; color:#444; margin-bottom:8px;">✍️ 現場人員簽名確認</label>
+        <div style="border:2px solid #1a73e8; border-radius:10px; overflow:hidden; background:#fafbfc; position:relative;">
+          <canvas id="sig-canvas" style="display:block; width:100%; touch-action:none;"></canvas>
+          <div id="sig-hint" style="position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); color:#bbb; font-size:14px; pointer-events:none;">請在此處簽名</div>
+        </div>
+        <button type="button" class="btn btn-outline" onclick="clearSignature()" style="margin-top:8px; padding:10px; font-size:14px;">清除重簽</button>
+      </div>
+
+      <!-- 商品破損：照片上傳 -->
+      <div id="tr-damage" style="display:none; margin-top:14px;">
+        <label style="display:block; font-size:13px; font-weight:600; color:#444; margin-bottom:8px;">📷 上傳商品照片</label>
+        <input type="file" id="sf-photos-damage" accept="image/*" multiple capture="environment"
+          style="display:none;" onchange="handlePhotoUpload(event, 'damage')">
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('sf-photos-damage').click()"
+          style="display:flex; align-items:center; justify-content:center; gap:8px; font-size:15px;">
+          📷 拍照 / 選擇照片
+        </button>
+        <div id="photo-preview-damage" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;"></div>
+      </div>
+
+      <!-- 系統異常：文字輸入 + 照片上傳 -->
+      <div id="tr-system" style="display:none; margin-top:14px;">
+        <label style="display:block; font-size:13px; font-weight:600; color:#444; margin-bottom:8px;">⚙️ 請描述系統異常狀況</label>
+        <textarea id="tr-system-text" placeholder="請輸入遇到的異常狀況" style="width:100%; border:1.5px solid #dde3ec; border-radius:8px; padding:11px 14px; font-size:15px; min-height:80px; background:#fafbfc; outline:none;"></textarea>
+        <label style="display:block; font-size:13px; font-weight:600; color:#444; margin:12px 0 8px;">請拍照上傳異常畫面</label>
+        <input type="file" id="sf-photos-system" accept="image/*" multiple capture="environment"
+          style="display:none;" onchange="handlePhotoUpload(event, 'system')">
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('sf-photos-system').click()"
+          style="display:flex; align-items:center; justify-content:center; gap:8px; font-size:15px;">
+          📷 拍照 / 選擇照片
+        </button>
+        <div id="photo-preview-system" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;"></div>
+      </div>
+
+      <!-- 其他：文字輸入 + 照片上傳 -->
+      <div id="tr-other" style="display:none; margin-top:14px;">
+        <label style="display:block; font-size:13px; font-weight:600; color:#444; margin-bottom:8px;">📝 請描述原因</label>
+        <textarea id="tr-other-text" placeholder="請輸入遇到的異常狀況" style="width:100%; border:1.5px solid #dde3ec; border-radius:8px; padding:11px 14px; font-size:15px; min-height:80px; background:#fafbfc; outline:none;"></textarea>
+        <label style="display:block; font-size:13px; font-weight:600; color:#444; margin:12px 0 8px;">上傳照片（選填）</label>
+        <input type="file" id="sf-photos-other" accept="image/*" multiple capture="environment"
+          style="display:none;" onchange="handlePhotoUpload(event, 'other')">
+        <button type="button" class="btn btn-outline" onclick="document.getElementById('sf-photos-other').click()"
+          style="display:flex; align-items:center; justify-content:center; gap:8px; font-size:15px;">
+          📷 拍照 / 選擇照片
+        </button>
+        <div id="photo-preview-other" style="display:flex; flex-wrap:wrap; gap:8px; margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>異常回報</label>
+      <textarea id="sf-issue" placeholder="門市內異常狀況請回報"></textarea>
+    </div>
+
+    <button class="btn btn-primary" onclick="submitStoreForm()">確認送出</button>
+  </div>
+</div>
+
+<!-- ====== SCREEN 9: 配達完成 ====== -->
+<div class="screen" id="s-delivery-done">
+  <div class="header">
+    <h1>配達完成</h1>
+  </div>
+  <div class="card">
+    <div class="success-box">
+      <div class="success-icon" id="delivery-done-icon">✅</div>
+      <h2 id="delivery-done-title">配達記錄已完成</h2>
+      <p id="delivery-done-msg"></p>
+      <div class="time-info" id="delivery-done-time"></div>
+    </div>
+    <button class="btn btn-primary" onclick="goTo('s-task')">返回主選單</button>
+  </div>
+</div>
+
+<!-- ====== 結束確認 Popup ====== -->
+<div id="end-popup" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:999; align-items:center; justify-content:center;">
+  <div style="background:#fff; border-radius:16px; padding:28px 24px; margin:20px; max-width:340px; width:100%; box-shadow:0 8px 32px rgba(0,0,0,.18); text-align:center;">
+    <div style="font-size:36px; margin-bottom:12px;">🔚</div>
+    <h2 style="font-size:20px; font-weight:800; color:#222; margin-bottom:24px;">是否確認結束？</h2>
+    <button class="btn btn-danger" onclick="confirmEnd()" style="margin-bottom:10px;">是，確認完成</button>
+    <button class="btn btn-outline" onclick="document.getElementById('end-popup').style.display='none'">否，繼續配送</button>
+  </div>
+</div>
+
+<!-- ====== 姓名確認 Popup ====== -->
+<div id="name-popup" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,.45); z-index:999; align-items:center; justify-content:center;">
+  <div style="background:#fff; border-radius:16px; padding:28px 24px; margin:20px; max-width:340px; width:100%; box-shadow:0 8px 32px rgba(0,0,0,.18); text-align:center;">
+    <div style="font-size:36px; margin-bottom:12px;">👤</div>
+    <p style="font-size:14px; color:#888; margin-bottom:6px;">請確認完整姓名為</p>
+    <p id="popup-name" style="font-size:22px; font-weight:800; color:#1a73e8; margin-bottom:24px;"></p>
+    <button class="btn btn-primary" onclick="confirmName()" style="margin-bottom:10px;">確認正確，進入系統</button>
+    <button class="btn btn-outline" onclick="closeNamePopup()">重新輸入</button>
+  </div>
+</div>
+
+<script>
+// ===== State =====
+let state = {
+  riderName: '',
+  checkinArriveTime: null,
+  deliveryArriveTime: null,
+  selectedRoute: null,
+  selectedStore: null,
+  checkinForm: {}
+};
+
+const ROUTES = {
+  1: [
+    '中正紹興南 - 智取店',
+    '中正杭州店',
+    '中正北平東 - 智取店',
+    '中正華山 - 智取店',
+    '中正八德 - 智取店',
+    '中正臨沂 - 智取店',
+    '中正開封 - 智取店',
+    '中正城中 - 智取店',
+    '中正延平南 - 智取店',
+  ],
+  2: [
+    '中正南機場 - 智取店',
+    '中正二華 - 智取店',
+    '中正中華 - 智取店',
+    '中正三元 - 智取店',
+    '中正重慶 - 智取店',
+    '中正南昌 - 智取店',
+    '中正牯嶺 - 智取店',
+    '中正廈門店',
+    '中正網溪 - 智取店',
+  ],
+  3: [
+    '中正愛國東 - 智取店',
+    '中正強恕 - 智取店',
+    '中正汀州 - 智取店',
+    '中正軍總 - 智取店',
+    '中正公館 - 智取店',
+    '中正台大店',
+    '中正連雲 - 智取店',
+    '中正東門 - 智取店',
+  ]
+};
+
+// ===== Helpers =====
+function formatTime(d) {
+  return d.toLocaleString('zh-TW', { hour12: false,
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit' });
+}
+
+function goTo(screenId) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(screenId).classList.add('active');
+  window.scrollTo(0, 0);
+}
+
+function numVal(id) {
+  return parseInt(document.getElementById(id).value) || 0;
+}
+
+// ===== Screen 0: Name =====
+function submitName() {
+  const name = document.getElementById('input-name').value.trim();
+  if (!name) { alert('請輸入姓名'); return; }
+  document.getElementById('popup-name').textContent = name;
+  const popup = document.getElementById('name-popup');
+  popup.style.display = 'flex';
+}
+
+function confirmName() {
+  const name = document.getElementById('input-name').value.trim();
+  state.riderName = name;
+  document.getElementById('display-name').textContent = '騎手：' + name;
+  document.getElementById('checkin-rider-name').textContent = '騎手：' + name;
+  document.getElementById('confirm-rider-name').textContent = '騎手：' + name;
+  document.getElementById('delivery-rider-name').textContent = '騎手：' + name;
+  closeNamePopup();
+  goTo('s-task');
+}
+
+function closeNamePopup() {
+  document.getElementById('name-popup').style.display = 'none';
+}
+
+function endSession() {
+  document.getElementById('end-popup').style.display = 'flex';
+}
+
+function confirmEnd() {
+  document.getElementById('end-popup').style.display = 'none';
+  state.riderName = '';
+  document.getElementById('input-name').value = '';
+  goTo('s-name');
+}
+
+// ===== Check-in flow =====
+function startCheckin() {
+  state.checkinArriveTime = new Date();
+  document.getElementById('checkin-arrive-time').textContent = '📍 到店時間：' + formatTime(state.checkinArriveTime);
+  // Reset form
+  ['ci-abnormal','ci-undelivered','ci-urgent-store','ci-urgent-home','ci-normal'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  goTo('s-checkin-form');
+}
+
+function submitCheckinForm() {
+  state.checkinForm = {
+    abnormal: numVal('ci-abnormal'),
+    undelivered: numVal('ci-undelivered'),
+    urgentStore: numVal('ci-urgent-store'),
+    urgentHome: numVal('ci-urgent-home'),
+    normal: numVal('ci-normal'),
+  };
+  const f = state.checkinForm;
+  const totalPickup = f.urgentStore + f.urgentHome + f.normal;
+
+  document.getElementById('confirm-summary').innerHTML = `
+    <div class="summary-row"><span class="label">到店時間</span><span class="value">${formatTime(state.checkinArriveTime)}</span></div>
+    <div class="summary-row"><span class="label">配送異常包裹數量</span><span class="value">${f.abnormal}</span></div>
+    <div class="summary-row"><span class="label">未配送完成數量</span><span class="value">${f.undelivered}</span></div>
+    <div class="summary-row" style="background:#f8f9ff; border-radius:8px; padding:10px; margin-top:8px; display:block;">
+      <div style="font-weight:700; color:#1a73e8; margin-bottom:8px;">取件數量（合計 ${totalPickup}）</div>
+      <div class="summary-row"><span class="label">高時效 - 店配</span><span class="value">${f.urgentStore}</span></div>
+      <div class="summary-row"><span class="label">高時效 - 宅配</span><span class="value">${f.urgentHome}</span></div>
+      <div class="summary-row"><span class="label">非高時效</span><span class="value">${f.normal}</span></div>
+    </div>
+  `;
+  goTo('s-checkin-confirm');
+}
+
+function confirmCheckin() {
+  const leaveTime = new Date();
+  document.getElementById('checkin-done-time').textContent =
+    '到店：' + formatTime(state.checkinArriveTime) + '\n離店：' + formatTime(leaveTime);
+  console.log('到店報到記錄', {
+    rider: state.riderName,
+    arriveTime: formatTime(state.checkinArriveTime),
+    leaveTime: formatTime(leaveTime),
+    ...state.checkinForm
+  });
+  goTo('s-checkin-done');
+}
+
+// ===== Delivery flow =====
+function startDelivery() {
+  state.deliveryArriveTime = new Date();
+  document.getElementById('delivery-arrive-time').textContent = '📍 配達時間：' + formatTime(state.deliveryArriveTime);
+  goTo('s-delivery-type');
+}
+
+function selectDeliveryType(type) {
+  if (type === 'home') {
+    goTo('s-home-result');
+  } else {
+    state.selectedRoute = null;
+    state.selectedStore = null;
+    document.getElementById('store-list').innerHTML = '';
+    [1,2,3].forEach(i => document.getElementById('route-btn-'+i).classList.remove('active'));
+    goTo('s-store-route');
+  }
+}
+
+function homeDeliveryResult(result) {
+  const now = new Date();
+  if (result === 'success') {
+    document.getElementById('delivery-done-icon').textContent = '✅';
+    document.getElementById('delivery-done-title').textContent = '成功配達買家';
+    document.getElementById('delivery-done-msg').textContent = '配達記錄已完成';
+  } else {
+    document.getElementById('delivery-done-icon').textContent = '⚠️';
+    document.getElementById('delivery-done-title').textContent = '配送異常';
+    document.getElementById('delivery-done-msg').textContent = '系統已記錄';
+  }
+  document.getElementById('delivery-done-time').textContent = '配達時間：' + formatTime(now);
+  console.log('宅配記錄', { rider: state.riderName, result, time: formatTime(now) });
+  goTo('s-delivery-done');
+}
+
+function selectRoute(routeNum) {
+  state.selectedRoute = routeNum;
+  [1,2,3].forEach(i => {
+    document.getElementById('route-btn-'+i).classList.toggle('active', i === routeNum);
+  });
+  const stores = ROUTES[routeNum];
+  document.getElementById('store-list').innerHTML = stores.map(s =>
+    `<button class="store-btn" onclick="selectStore('${s}')">${s}</button>`
+  ).join('');
+}
+
+function selectStore(storeName) {
+  state.selectedStore = storeName;
+  document.getElementById('confirm-store-name').textContent = storeName;
+  goTo('s-store-confirm');
+}
+
+function confirmStore() {
+  state.storeConfirmTime = new Date();
+  document.getElementById('store-form-store-name').textContent = state.selectedStore;
+  ['sf-packages','sf-shelved','sf-temp'].forEach(id => document.getElementById(id).value = '');
+  document.getElementById('sf-issue').value = '';
+  document.getElementById('temp-reason-section').style.display = 'none';
+  resetTempReason();
+  goTo('s-store-form');
+}
+
+function submitStoreForm() {
+  const packages = numVal('sf-packages');
+  const shelved = numVal('sf-shelved');
+  const temp = numVal('sf-temp');
+  const issue = document.getElementById('sf-issue').value.trim() || '無';
+
+  // 暫存數量 > 0 時，驗證是否已選擇原因並填寫內容
+  if (temp > 0) {
+    const activeBtn = document.querySelector('.temp-reason-btn.active');
+    if (!activeBtn) {
+      alert('暫存商品數不為 0，請選擇暫存原因');
+      return;
+    }
+    const reason = activeBtn.textContent.trim();
+    if (reason.includes('門市有人員') && !sigHasMark) {
+      alert('請完成現場人員簽名');
+      return;
+    }
+    if (reason.includes('商品破損') && uploadedPhotos.damage.filter(Boolean).length === 0) {
+      alert('請上傳商品照片');
+      return;
+    }
+    if (reason.includes('系統異常')) {
+      if (!document.getElementById('tr-system-text').value.trim()) {
+        alert('請描述系統異常狀況');
+        return;
+      }
+      if (uploadedPhotos.system.filter(Boolean).length === 0) {
+        alert('請拍照上傳異常畫面');
+        return;
+      }
+    }
+    if (reason.includes('其他') && !document.getElementById('tr-other-text').value.trim()) {
+      alert('請填寫其他原因說明');
+      return;
+    }
+  }
+
+  const now = new Date();
+  document.getElementById('delivery-done-icon').textContent = '✅';
+  document.getElementById('delivery-done-title').textContent = '店配完成';
+  document.getElementById('delivery-done-msg').textContent = state.selectedStore;
+  state.storeSubmitTime = now;
+  document.getElementById('delivery-done-time').textContent =
+    '確認門市：' + formatTime(state.storeConfirmTime) + '\n確認送出：' + formatTime(now);
+
+  const photos = Object.values(uploadedPhotos).flat().filter(Boolean);
+  console.log('店配記錄', {
+    rider: state.riderName,
+    route: '路線' + state.selectedRoute,
+    store: state.selectedStore,
+    packages, shelved, temp, issue,
+    photoCount: photos.length,
+    confirmTime: formatTime(state.storeConfirmTime),
+    submitTime: formatTime(now)
+  });
+  goTo('s-delivery-done');
+}
+
+// ===== Signature Pad =====
+let sigCanvas, sigCtx, sigDrawing = false, sigHasMark = false;
+
+function initSignature() {
+  sigCanvas = document.getElementById('sig-canvas');
+  // 設定 canvas 實際像素大小
+  const rect = sigCanvas.parentElement.getBoundingClientRect();
+  const dpr = window.devicePixelRatio || 1;
+  sigCanvas.width = rect.width * dpr;
+  sigCanvas.height = 160 * dpr;
+  sigCanvas.style.height = '160px';
+  sigCtx = sigCanvas.getContext('2d');
+  sigCtx.scale(dpr, dpr);
+  sigCtx.strokeStyle = '#1a2a4a';
+  sigCtx.lineWidth = 2.5;
+  sigCtx.lineCap = 'round';
+  sigCtx.lineJoin = 'round';
+  sigHasMark = false;
+
+  // Touch events
+  sigCanvas.addEventListener('touchstart', e => { e.preventDefault(); sigStart(e.touches[0]); }, { passive: false });
+  sigCanvas.addEventListener('touchmove',  e => { e.preventDefault(); sigMove(e.touches[0]); },  { passive: false });
+  sigCanvas.addEventListener('touchend',   e => { e.preventDefault(); sigEnd(); },                { passive: false });
+  // Mouse events (桌機測試用)
+  sigCanvas.addEventListener('mousedown', e => sigStart(e));
+  sigCanvas.addEventListener('mousemove', e => sigMove(e));
+  sigCanvas.addEventListener('mouseup',   () => sigEnd());
+  sigCanvas.addEventListener('mouseleave',() => sigEnd());
+}
+
+function getPos(e) {
+  const r = sigCanvas.getBoundingClientRect();
+  return { x: e.clientX - r.left, y: e.clientY - r.top };
+}
+
+function sigStart(e) {
+  sigDrawing = true;
+  const p = getPos(e);
+  sigCtx.beginPath();
+  sigCtx.moveTo(p.x, p.y);
+  if (!sigHasMark) {
+    document.getElementById('sig-hint').style.display = 'none';
+    sigHasMark = true;
+  }
+}
+
+function sigMove(e) {
+  if (!sigDrawing) return;
+  const p = getPos(e);
+  sigCtx.lineTo(p.x, p.y);
+  sigCtx.stroke();
+  sigCtx.beginPath();
+  sigCtx.moveTo(p.x, p.y);
+}
+
+function sigEnd() { sigDrawing = false; sigCtx && sigCtx.beginPath(); }
+
+function clearSignature() {
+  if (!sigCtx) return;
+  sigCtx.clearRect(0, 0, sigCanvas.width, sigCanvas.height);
+  sigHasMark = false;
+  document.getElementById('sig-hint').style.display = 'block';
+}
+
+// ===== Photo Upload =====
+let uploadedPhotos = { damage: [], system: [], other: [] };
+
+function handlePhotoUpload(event, bucket) {
+  const files = Array.from(event.target.files);
+  const preview = document.getElementById('photo-preview-' + bucket);
+  files.forEach(file => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      uploadedPhotos[bucket].push(e.target.result);
+      const idx = uploadedPhotos[bucket].length - 1;
+      const wrap = document.createElement('div');
+      wrap.style.cssText = 'position:relative; width:calc(33% - 6px);';
+      wrap.innerHTML = `
+        <img src="${e.target.result}" style="width:100%; aspect-ratio:1; object-fit:cover; border-radius:8px; border:1.5px solid #dde3ec;">
+        <button type="button" onclick="removePhoto('${bucket}', ${idx}, this.parentElement)"
+          style="position:absolute; top:4px; right:4px; background:rgba(0,0,0,.55); color:#fff; border:none; border-radius:50%; width:22px; height:22px; font-size:13px; cursor:pointer; line-height:1;">✕</button>
+      `;
+      preview.appendChild(wrap);
+    };
+    reader.readAsDataURL(file);
+  });
+  event.target.value = '';
+}
+
+function removePhoto(bucket, idx, el) {
+  uploadedPhotos[bucket][idx] = null;
+  el.remove();
+}
+
+function resetPhotoUpload() {
+  uploadedPhotos = { damage: [], system: [] };
+  ['damage', 'system', 'other'].forEach(b => {
+    const p = document.getElementById('photo-preview-' + b);
+    if (p) p.innerHTML = '';
+    const f = document.getElementById('sf-photos-' + b);
+    if (f) f.value = '';
+  });
+}
+
+function onTempChange() {
+  const val = parseInt(document.getElementById('sf-temp').value) || 0;
+  const section = document.getElementById('temp-reason-section');
+  if (val > 0) {
+    section.style.display = 'block';
+  } else {
+    section.style.display = 'none';
+    resetTempReason();
+  }
+}
+
+function selectTempReason(type) {
+  // 更新按鈕 active 狀態
+  document.querySelectorAll('.temp-reason-btn').forEach(b => b.classList.remove('active'));
+  event.currentTarget.classList.add('active');
+
+  // 隱藏所有子區塊
+  ['tr-staff', 'tr-damage', 'tr-system', 'tr-other'].forEach(id => {
+    document.getElementById(id).style.display = 'none';
+  });
+
+  // 顯示對應區塊
+  document.getElementById('tr-' + type).style.display = 'block';
+
+  // 若選簽名，初始化畫布
+  if (type === 'staff') {
+    setTimeout(() => { sigCtx = null; initSignature(); }, 50);
+  }
+}
+
+function resetTempReason() {
+  document.querySelectorAll('.temp-reason-btn').forEach(b => b.classList.remove('active'));
+  ['tr-staff', 'tr-damage', 'tr-system', 'tr-other'].forEach(id => {
+    document.getElementById(id).style.display = 'none';
+  });
+  clearSignature();
+  resetPhotoUpload();
+  const st = document.getElementById('tr-system-text');
+  const ot = document.getElementById('tr-other-text');
+  if (st) st.value = '';
+  if (ot) ot.value = '';
+}
+</script>
+</body>
+</html>
